@@ -340,7 +340,11 @@ int test_aes_gcm(void)
 			TEST_ERR(err);
 		}
 		if (clen) {
-			err = aes_encr(enc, out, test_vector, clen);
+			/* Split the block and process the tail in place. */
+			memcpy(out, test_vector, clen);
+			err = aes_encr(enc, out, test_vector, 5);
+			TEST_ERR(err);
+			err = aes_encr(enc, out + 5, out + 5, clen - 5);
 			TEST_ERR(err);
 
 			TEST_MEMCMP(cipher_text, sizeof(cipher_text),
@@ -365,7 +369,14 @@ int test_aes_gcm(void)
 			TEST_ERR(err);
 		}
 
-		err = aes_decr(dec, clear, out, clen);
+		if (clen) {
+			err = aes_decr(dec, clear, out, 7);
+			TEST_ERR(err);
+			err = aes_decr(dec, clear + 7, out + 7, clen - 7);
+		}
+		else {
+			err = aes_decr(dec, clear, out, 0);
+		}
 		TEST_ERR(err);
 
 		e = aes_authenticate(dec, tag_ref, tagsz);

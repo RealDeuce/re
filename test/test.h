@@ -309,6 +309,7 @@ int test_sdp_extmap(void);
 int test_sdp_disabled_rejected(void);
 int test_sdp_interop(void);
 int test_sha1(void);
+int test_sha256(void);
 int test_sip_addr(void);
 int test_sip_auth(void);
 int test_sip_drequestf(void);
@@ -401,9 +402,12 @@ int test_vidconv_scaling(void);
 int test_vidconv_pixel_formats(void);
 int test_websock(void);
 int test_trace(void);
-#ifdef USE_TLS
+#ifdef USE_DTLS
 int test_dtls(void);
 int test_dtls_srtp(void);
+int test_dtls_turn(void);
+#endif
+#ifdef USE_TLS
 int test_tls(void);
 int test_tls_ec(void);
 int test_tls_selfsigned(void);
@@ -414,11 +418,8 @@ int test_tls_session_reuse_tls_v12(void);
 int test_tls_session_reuse(void);
 int test_tls_sni(void);
 int test_tls_sni_alt_name(void);
+int test_tls_verify_server_dns(void);
 int test_tls_verify_server_ip(void);
-#endif
-
-#ifdef USE_TLS
-int test_dtls_turn(void);
 #endif
 
 

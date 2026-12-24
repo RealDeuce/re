@@ -254,6 +254,12 @@ int test_hmac_sha256(void)
 
 		TEST_MEMCMP(digest, sizeof(digest), md, sizeof(md));
 
+		/* The next digest must start a fresh message with the same key. */
+		memset(md, 0, sizeof(md));
+		err = hmac_digest(hmac, md, sizeof(md), data, data_len);
+		TEST_ERR(err);
+		TEST_MEMCMP(digest, sizeof(digest), md, sizeof(md));
+
 		hmac = mem_deref(hmac);
 
 		/* Test Stateless API */

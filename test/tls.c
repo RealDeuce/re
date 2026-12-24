@@ -3,7 +3,6 @@
  *
  * Copyright (C) 2010 Creytiv.com
  */
-#include <openssl/ssl.h>
 #include <string.h>
 #include <re.h>
 #include "test.h"
@@ -12,6 +11,12 @@
 #define DEBUG_MODULE "tlstest"
 #define DEBUG_LEVEL 5
 #include <re_dbg.h>
+
+
+enum {
+	TLS_VERSION_1_2 = 0x0303,
+	TLS_VERSION_1_3 = 0x0304,
+};
 
 
 struct tls_test {
@@ -276,6 +281,18 @@ static int test_tls_base(enum tls_keytype keytype, bool add_ca, int exp_verr,
 		TEST_EQUALS(1, tt.recv_cli);
 		TEST_EQUALS(1+i, tt.recv_srv);
 
+		ASSERT_TRUE(tls_cipher_name(tt.sc_cli));
+		ASSERT_TRUE(tls_get_tcp_conn(tt.sc_cli) == tt.tc_cli);
+
+		uint8_t local[32], peer[32];
+		err = tls_fingerprint(tt.tls, TLS_FINGERPRINT_SHA256,
+				      local, sizeof(local));
+		TEST_ERR(err);
+		err = tls_peer_fingerprint(tt.sc_cli, TLS_FINGERPRINT_SHA256,
+					   peer, sizeof(peer));
+		TEST_ERR(err);
+		TEST_MEMCMP(local, sizeof(local), peer, sizeof(peer));
+
 		verr = tls_peer_verify(tt.sc_cli);
 		TEST_EQUALS(exp_verr, verr);
 
@@ -310,14 +327,14 @@ static int test_tls_base(enum tls_keytype keytype, bool add_ca, int exp_verr,
 int test_tls_session_reuse_tls_v12(void)
 {
 	return test_tls_base(TLS_KEYTYPE_EC, false, EAUTH, true,
-		TLS1_2_VERSION);
+		TLS_VERSION_1_2);
 }
 
 
-/* TLS v1.3 session reuse is not yet supported by libre */
+/* The OpenSSL backend does not yet support TLS 1.3 session reuse. */
 int test_tls_session_reuse(void)
 {
-	return test_tls_base(TLS_KEYTYPE_EC, false, EAUTH, true, -1);
+	return test_tls_base(TLS_KEYTYPE_EC, true, 0, true, TLS_VERSION_1_3);
 }
 
 
@@ -514,6 +531,8 @@ int test_tls_cli_conn_change_cert(void)
 		"%s/client_wrongkey.pem", test_datapath());
 
 	err = tls_conn_change_cert(tt.sc_cli, clientcert);
+	if (err == ENOMEM)
+		goto out;
 	TEST_EQUALS(EKEYREJECTED, err);
 
 	memset(clientcert, 0, sizeof(clientcert));
@@ -698,6 +717,42 @@ static int sni_handshake(struct tls *srv_tls, struct tls *cli_tls,
 	mem_deref(tt.tc_srv);
 	mem_deref(tt.ts);
 
+	return err;
+}
+
+
+/* Verification must reject both an unknown CA and a wrong DNS name. */
+int test_tls_verify_server_dns(void)
+{
+	struct tls *srv = NULL, *cli = NULL;
+	char path[256], cn[64];
+	int err;
+
+	err = tls_alloc(&srv, TLS_METHOD_TLS, test_datafile(path, sizeof(path),
+			"sni/server-interm.pem"), NULL);
+	TEST_ERR(err);
+	err = tls_alloc(&cli, TLS_METHOD_TLS, NULL, NULL);
+	TEST_ERR(err);
+
+	err = sni_handshake(srv, cli, "retest.server.org", cn, sizeof(cn));
+	if (err == ENOMEM || err == ETIMEDOUT)
+		goto out;
+	ASSERT_EQ(EPROTO, err);
+
+	err = tls_add_ca(cli, test_datafile(path, sizeof(path),
+					   "sni/root-ca.pem"));
+	TEST_ERR(err);
+	err = sni_handshake(srv, cli, "wrong.example.org", cn, sizeof(cn));
+	if (err == ENOMEM || err == ETIMEDOUT)
+		goto out;
+	ASSERT_EQ(EPROTO, err);
+
+	err = sni_handshake(srv, cli, "retest.server.org", cn, sizeof(cn));
+	TEST_ERR(err);
+
+out:
+	mem_deref(cli);
+	mem_deref(srv);
 	return err;
 }
 

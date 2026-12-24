@@ -4,7 +4,9 @@
  * Copyright (C) 2010 Creytiv.com
  */
 #include <stdlib.h>
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+#include <botan/ffi.h>
+#elif defined(USE_OPENSSL)
 #include <openssl/rand.h>
 #include <openssl/err.h>
 #endif
@@ -26,7 +28,7 @@ static const char alphanum[] =
 	"0123456789";
 
 
-#if !defined(USE_OPENSSL) && !defined(HAVE_ARC4RANDOM)
+#if !defined(USE_OPENSSL) && !defined(USE_BOTAN3) && !defined(HAVE_ARC4RANDOM)
 
 static bool inited = false;
 
@@ -65,7 +67,9 @@ uint32_t rand_u32(void)
 {
 	uint32_t v;
 
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+	rand_bytes((uint8_t *)&v, sizeof(v));
+#elif defined(USE_OPENSSL)
 	v = 0;
 	if (RAND_bytes((unsigned char *)&v, sizeof(v)) <= 0) {
 		DEBUG_WARNING("RAND_bytes() error: %i\n",
@@ -150,7 +154,11 @@ void rand_str(char *str, size_t size)
  */
 void rand_bytes(uint8_t *p, size_t size)
 {
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+	/* There is no error return and no safe fallback for missing entropy. */
+	if (p && size && botan_system_rng_get(p, size))
+		abort();
+#elif defined(USE_OPENSSL)
 	if (RAND_bytes(p, (int)size) <= 0) {
 		DEBUG_WARNING("RAND_bytes() error: %i\n",
 			      ERR_GET_REASON(ERR_get_error()));

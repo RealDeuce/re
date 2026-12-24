@@ -11,6 +11,7 @@
 #include <re_tls.h>
 
 
+#ifndef USE_TLS
 int tls_alloc(struct tls **tlsp, enum tls_method method, const char *keyfile,
 	      const char *pwd)
 {
@@ -109,14 +110,6 @@ int tls_set_verify_client_handler(struct tls_conn *tc, int depth,
 }
 
 
-int tls_set_srtp(struct tls *tls, const char *suites)
-{
-	(void)tls;
-	(void)suites;
-	return ENOSYS;
-}
-
-
 int tls_fingerprint(const struct tls *tls, enum tls_fingerprint type,
 		    uint8_t *md, size_t size)
 {
@@ -159,20 +152,6 @@ int tls_set_verify_purpose(struct tls *tls, const char *purpose)
 int tls_peer_verify(const struct tls_conn *tc)
 {
 	(void)tc;
-	return ENOSYS;
-}
-
-
-int tls_srtp_keyinfo(const struct tls_conn *tc, enum srtp_suite *suite,
-		     uint8_t *cli_key, size_t cli_key_size,
-		     uint8_t *srv_key, size_t srv_key_size)
-{
-	(void)tc;
-	(void)suite;
-	(void)cli_key;
-	(void)cli_key_size;
-	(void)srv_key;
-	(void)srv_key_size;
 	return ENOSYS;
 }
 
@@ -275,13 +254,6 @@ int tls_update_sessions(const struct tls_conn *tc)
 }
 
 
-void tls_set_posthandshake_auth(struct tls *tls, int value)
-{
-	(void)tls;
-	(void)value;
-}
-
-
 int tls_conn_change_cert(struct tls_conn *tc, const char *file)
 {
 	(void)tc;
@@ -301,17 +273,66 @@ int tls_start_tcp(struct tls_conn **ptc, struct tls *tls,
 }
 
 
-int tls_verify_client_post_handshake(struct tls_conn *tc)
-{
-	(void)tc;
-	return ENOSYS;
-}
-
-
 const struct tcp_conn *tls_get_tcp_conn(const struct tls_conn *tc)
 {
 	(void)tc;
 	return NULL;
+}
+
+
+int tls_add_certf(struct tls *tls, const char *certf, const char *host)
+{
+	(void)tls;
+	(void)certf;
+	(void)host;
+	return ENOSYS;
+}
+
+
+const char *tls_sni_cert_host(const struct tls *tls, const char *sni)
+{
+	(void)tls;
+	(void)sni;
+	return NULL;
+}
+
+
+#endif /* !USE_TLS */
+
+
+int tls_set_srtp(struct tls *tls, const char *suites)
+{
+	(void)tls;
+	(void)suites;
+	return ENOSYS;
+}
+
+
+int tls_srtp_keyinfo(const struct tls_conn *tc, enum srtp_suite *suite,
+		     uint8_t *cli_key, size_t cli_key_size,
+		     uint8_t *srv_key, size_t srv_key_size)
+{
+	(void)tc;
+	(void)suite;
+	(void)cli_key;
+	(void)cli_key_size;
+	(void)srv_key;
+	(void)srv_key_size;
+	return ENOSYS;
+}
+
+
+void tls_set_posthandshake_auth(struct tls *tls, int value)
+{
+	(void)tls;
+	(void)value;
+}
+
+
+int tls_verify_client_post_handshake(struct tls_conn *tc)
+{
+	(void)tc;
+	return ENOSYS;
 }
 
 
@@ -434,21 +455,4 @@ int tls_set_certificate_openssl(struct tls *tls, struct x509_st *cert,
 	(void)pkey;
 	(void)up_ref;
 	return ENOSYS;
-}
-
-
-int tls_add_certf(struct tls *tls, const char *certf, const char *host)
-{
-	(void)tls;
-	(void)certf;
-	(void)host;
-	return ENOSYS;
-}
-
-
-const char *tls_sni_cert_host(const struct tls *tls, const char *sni)
-{
-	(void)tls;
-	(void)sni;
-	return NULL;
 }

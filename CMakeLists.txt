@@ -262,8 +262,6 @@ set(SRCS
   src/hash/func.c
   src/hash/hash.c
 
-  src/hmac/hmac_sha1.c
-
   src/http/auth.c
   src/http/chunk.c
   src/http/client.c
@@ -519,7 +517,15 @@ if(USE_SIP)
 endif()
 
 
-if(USE_OPENSSL)
+if(USE_BOTAN3)
+  list(APPEND SRCS
+    src/aes/botan/aes.cpp
+    src/hmac/botan/hmac.c
+    src/tls/botan/tls.cpp
+    src/tls/botan/tls_tcp.cpp
+    src/tls/stub.c
+  )
+elseif(USE_OPENSSL)
   list(APPEND SRCS
     src/main/openssl.c
     src/aes/openssl/aes.c
@@ -527,16 +533,19 @@ if(USE_OPENSSL)
     src/tls/openssl/tls_udp.c
     src/tls/openssl/tls.c
     src/tls/openssl/sni.c
+    src/hmac/hmac_sha1.c
     src/hmac/openssl/hmac.c
   )
 elseif(APPLE)
   list(APPEND SRCS
     src/aes/apple/aes.c
+    src/hmac/hmac_sha1.c
     src/hmac/apple/hmac.c
   )
 else()
   list(APPEND SRCS
     src/aes/stub.c
+    src/hmac/hmac_sha1.c
     src/hmac/hmac.c
     src/tls/stub.c
   )
@@ -628,9 +637,14 @@ set_target_properties(re-objs PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_compile_definitions(re-objs PRIVATE ${RE_DEFINITIONS})
 
-target_include_directories(re-objs PRIVATE include)
-target_include_directories(re-objs PRIVATE
-  ${OPENSSL_INCLUDE_DIR} ${ZLIB_INCLUDE_DIRS})
+if(USE_BOTAN3)
+  target_compile_features(re-objs PRIVATE cxx_std_20)
+  target_link_libraries(re-objs PRIVATE botan::botan)
+elseif(USE_OPENSSL)
+  target_include_directories(re-objs PRIVATE ${OPENSSL_INCLUDE_DIR})
+endif()
+
+target_include_directories(re-objs PRIVATE include ${ZLIB_INCLUDE_DIRS})
 
 
 ##############################################################################
@@ -686,6 +700,8 @@ set(PC_LINKLIBS "")
 foreach(item IN LISTS RE_LIBS)
   if(item STREQUAL "Threads::Threads")
     list(APPEND PC_LINKLIBS ${CMAKE_THREADS_LIBS_INIT})
+  elseif(item STREQUAL "botan::botan")
+    list(APPEND PC_REQUIRES "botan-3")
   elseif(item STREQUAL "OpenSSL::Crypto")
     list(APPEND PC_REQUIRES "libcrypto")
   elseif(item STREQUAL "OpenSSL::SSL")

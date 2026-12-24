@@ -3,7 +3,9 @@
  *
  * Copyright (C) 2010 Creytiv.com
  */
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+#include "../botan/hash.h"
+#elif defined(USE_OPENSSL)
 #include <stddef.h>
 #include <openssl/evp.h>
 #include <openssl/md5.h>
@@ -36,7 +38,9 @@
  */
 void md5(const uint8_t *d, size_t n, uint8_t *md)
 {
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+	botan_digest("MD5", d, n, md);
+#elif defined(USE_OPENSSL)
 	EVP_MD_CTX *ctx = EVP_MD_CTX_new();
 
 	EVP_DigestInit_ex(ctx, EVP_md5(), NULL);

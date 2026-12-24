@@ -31,8 +31,7 @@ libre is a Generic library for real-time communications with async IO support.
 
 ## Building
 
-libre is using CMake. CMake and OpenSSL development headers must be
-installed before building.
+The default build requires CMake and the OpenSSL development headers.
 
 
 ### Build with debug enabled
@@ -43,6 +42,26 @@ $ cmake --build build -j
 $ sudo cmake --install build
 $ sudo ldconfig
 ```
+
+### Build with Botan 3
+
+Enable `USE_BOTAN3` to use Botan for TLS over TCP, AES-CTR, AES-GCM,
+MD5, SHA-1, SHA-256, HMAC and random numbers. This build requires a C++20
+compiler and Botan 3.13 or later with the C API and TLS 1.2 and 1.3 enabled.
+The public API remains C. This configuration has no OpenSSL dependency.
+
+```
+cmake -B build-botan -DUSE_BOTAN3=ON
+cmake --build build-botan -j
+```
+
+Use Botan cipher suite names with `tls_set_ciphers()`. AES-GCM uses 12-byte
+IVs and 16-byte authentication tags. If Botan fails to produce a digest,
+a one-shot HMAC or random bytes, the corresponding void API calls `abort()`
+to avoid returning invalid output.
+
+For DTLS, DTLS-SRTP, TLS 1.3 post-handshake authentication or
+`tls_set_certificate_openssl()`, use the default OpenSSL backend.
 
 ### Build/run tests
 

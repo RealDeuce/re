@@ -8,19 +8,29 @@ include(CheckTypeSize)
 include(CheckCXXSourceCompiles)
 
 option(USE_MBEDTLS "Enable MbedTLS" OFF)
+option(USE_BOTAN3 "Use Botan 3 for TLS and cryptography" OFF)
 option(USE_TLS1_3_PHA "Enable TLS 1.3 Post-Handshake Auth" ON)
 
 find_package(Backtrace)
 find_package(Threads REQUIRED)
 find_package(ZLIB)
 
-if(USE_MBEDTLS)
-  find_package(MBEDTLS)
+if(USE_BOTAN3)
+  find_package(Botan 3.13 CONFIG REQUIRED COMPONENTS
+    tls12 tls13 ecdsa rsa auto_rng system_rng ffi
+    md5 sha1 sha2_32 hmac aes ctr gcm)
+  # Override cached defaults when switching an existing build to Botan.
+  set(USE_OPENSSL OFF)
+  set(USE_MBEDTLS OFF)
 else()
-  find_package(OpenSSL "1.1.1")
+  if(USE_MBEDTLS)
+    find_package(MBEDTLS)
+  else()
+    find_package(OpenSSL "1.1.1")
+  endif()
+  option(USE_OPENSSL "Enable OpenSSL" ${OPENSSL_FOUND})
 endif()
 
-option(USE_OPENSSL "Enable OpenSSL" ${OPENSSL_FOUND})
 option(USE_UNIXSOCK "Enable Unix Domain Sockets" ON)
 option(USE_TRACE "Enable Tracing helpers" OFF)
 
@@ -43,9 +53,12 @@ elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
   SET(CMAKE_REQUIRED_DEFINITIONS "${CMAKE_REQUIRED_DEFINITIONS} -D_GNU_SOURCE")
 endif()
 
-check_symbol_exists(LIBRESSL_VERSION_NUMBER "${OPENSSL_INCLUDE_DIR}/openssl/opensslv.h" HAVE_LIBRESSL)
-if(USE_TLS1_3_PHA AND NOT HAVE_LIBRESSL AND NOT USE_MBEDTLS AND OPENSSL_FOUND)
-  list(APPEND RE_DEFINITIONS HAVE_TLS1_3_POST_HANDSHAKE_AUTH)
+if(USE_OPENSSL AND USE_TLS1_3_PHA)
+  check_symbol_exists(LIBRESSL_VERSION_NUMBER
+    "${OPENSSL_INCLUDE_DIR}/openssl/opensslv.h" HAVE_LIBRESSL)
+  if(NOT HAVE_LIBRESSL)
+    list(APPEND RE_DEFINITIONS HAVE_TLS1_3_POST_HANDSHAKE_AUTH)
+  endif()
 endif()
 
 check_symbol_exists("arc4random" "stdlib.h" HAVE_ARC4RANDOM)
@@ -201,7 +214,9 @@ if(WIN32)
   endif()
 endif()
 
-if(USE_OPENSSL)
+if(USE_BOTAN3)
+  list(APPEND RE_DEFINITIONS USE_TLS USE_BOTAN3)
+elseif(USE_OPENSSL)
   list(APPEND RE_DEFINITIONS
     USE_DTLS
     USE_OPENSSL
@@ -263,7 +278,9 @@ if(ZLIB_FOUND)
   list(APPEND RE_LIBS ZLIB::ZLIB)
 endif()
 
-if(USE_OPENSSL)
+if(USE_BOTAN3)
+  list(APPEND RE_LIBS botan::botan)
+elseif(USE_OPENSSL)
   list(APPEND RE_LIBS OpenSSL::SSL OpenSSL::Crypto)
 endif()
 
@@ -298,6 +315,13 @@ endif()
 #
 
 enable_language(CXX)
+
+if(USE_BOTAN3)
+  # C-only consumers of libre.a also need the compiler's C++ runtime.
+  set(RE_CXX_LIBS ${CMAKE_CXX_IMPLICIT_LINK_LIBRARIES})
+  list(FILTER RE_CXX_LIBS INCLUDE REGEX "^(c|stdc)[+][+]$")
+  list(APPEND RE_LIBS ${RE_CXX_LIBS})
+endif()
 
 set(ATOMIC_TEST_CODE "
     #include <atomic>

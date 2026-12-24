@@ -77,7 +77,7 @@ static const struct test tests[] = {
 	TEST(test_dns_rr),
 	TEST(test_dns_rr_dup),
 	TEST(test_dsp),
-#ifdef USE_TLS
+#ifdef USE_DTLS
 	TEST(test_dtls),
 	TEST(test_dtls_srtp),
 #endif
@@ -196,6 +196,7 @@ static const struct test tests[] = {
 	TEST(test_sdp_disabled_rejected),
 	TEST(test_sdp_interop),
 	TEST(test_sha1),
+	TEST(test_sha256),
 	TEST(test_sip_addr),
 	TEST(test_sip_apply),
 	TEST(test_sip_auth),
@@ -271,8 +272,12 @@ static const struct test tests[] = {
 	TEST(test_tls_false_cafile_path),
 	TEST(test_tls_cli_conn_change_cert),
 	TEST(test_tls_session_reuse_tls_v12),
+#ifdef USE_BOTAN3
+	TEST(test_tls_session_reuse),
+#endif
 	TEST(test_tls_sni),
 	TEST(test_tls_sni_alt_name),
+	TEST(test_tls_verify_server_dns),
 	TEST(test_tls_verify_server_ip),
 #endif
 	TEST(test_thread),
@@ -301,7 +306,7 @@ static const struct test tests[] = {
 	TEST(test_vidconv_scaling),
 	TEST(test_websock),
 
-#ifdef USE_TLS
+#ifdef USE_DTLS
 	/* combination tests: */
 	TEST(test_dtls_turn),
 #endif

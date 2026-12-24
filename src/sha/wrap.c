@@ -7,7 +7,9 @@
 
 #include <re_types.h>
 #include <re_mbuf.h>
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+#include "../botan/hash.h"
+#elif defined(USE_OPENSSL)
 #include <openssl/sha.h>
 #elif defined (__APPLE__)
 #include <CommonCrypto/CommonDigest.h>
@@ -26,7 +28,7 @@
 #define DEBUG_LEVEL 5
 #include <re_dbg.h>
 
-#if !defined (USE_OPENSSL) && defined (WIN32)
+#if !defined(USE_OPENSSL) && !defined(USE_BOTAN3) && defined(WIN32)
 static void compute_hash(ALG_ID alg_id, const void *data, size_t data_size,
 			 uint8_t *md, DWORD hash_size)
 {
@@ -54,7 +56,9 @@ static void compute_hash(ALG_ID alg_id, const void *data, size_t data_size,
  */
 void sha1(const uint8_t *d, size_t n, uint8_t *md)
 {
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+	botan_digest("SHA-1", d, n, md);
+#elif defined(USE_OPENSSL)
 	(void)SHA1(d, n, md);
 #elif defined (__APPLE__)
 	CC_SHA1(d, (uint32_t)n, md);
@@ -85,7 +89,9 @@ void sha1(const uint8_t *d, size_t n, uint8_t *md)
  */
 void sha256(const uint8_t *d, size_t n, uint8_t *md)
 {
-#ifdef USE_OPENSSL
+#ifdef USE_BOTAN3
+	botan_digest("SHA-256", d, n, md);
+#elif defined(USE_OPENSSL)
 	(void)SHA256(d, n, md);
 #elif defined (__APPLE__)
 	CC_SHA256(d, (uint32_t)n, md);

@@ -153,13 +153,12 @@ set(SRCS
   websock.c
 )
 
+if(USE_OPENSSL OR USE_BOTAN3)
+  list(APPEND SRCS tls.c mock/cert.c)
+endif()
+
 if(USE_OPENSSL)
-  list(APPEND SRCS
-    tls.c
-    dtls.c
-    combo/dtls_turn.c
-    mock/cert.c
-  )
+  list(APPEND SRCS dtls.c combo/dtls_turn.c)
 endif()
 
 list(APPEND SRCS cplusplus.cpp)
@@ -170,7 +169,7 @@ list(APPEND SRCS cplusplus.cpp)
 # Main target object
 #
 
-set(LINKLIBS re ${OPENSSL_LIBRARIES})
+set(LINKLIBS re)
 if(WIN32)
   list(APPEND LINKLIBS qwave iphlpapi wsock32 ws2_32 crypt32)
 else()
