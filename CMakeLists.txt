@@ -602,11 +602,7 @@ elseif(${CMAKE_SYSTEM_NAME} MATCHES "iOS")
   list(APPEND SRCS
     src/dns/darwin/srv.c
   )
-elseif(${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
-  list(APPEND SRCS
-    src/net/bsd/brt.c
-  )
-elseif(${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD")
+elseif(CMAKE_SYSTEM_NAME MATCHES "^(FreeBSD|NetBSD|OpenBSD)$")
   list(APPEND SRCS
     src/net/bsd/brt.c
   )
