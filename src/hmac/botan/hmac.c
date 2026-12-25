@@ -3,6 +3,7 @@
  */
 #include <stdlib.h>
 #include <string.h>
+#include <botan/build.h>
 #include <botan/ffi.h>
 #include <re_types.h>
 #include <re_mem.h>

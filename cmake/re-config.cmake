@@ -20,6 +20,11 @@ if(USE_BOTAN3)
   find_package(Botan 3.13 CONFIG REQUIRED COMPONENTS
     tls12 tls13 ecdsa rsa auto_rng system_rng ffi
     md5 sha1 sha2_32 hmac aes ctr gcm)
+  if(TARGET botan::botan)
+    set(RE_BOTAN_TARGET botan::botan)
+  else()
+    set(RE_BOTAN_TARGET botan::botan-static)
+  endif()
   # Override cached defaults when switching an existing build to Botan.
   set(USE_OPENSSL OFF)
   set(USE_MBEDTLS OFF)
@@ -295,7 +300,7 @@ if(ZLIB_FOUND)
 endif()
 
 if(USE_BOTAN3)
-  list(APPEND RE_LIBS botan::botan)
+  list(APPEND RE_LIBS ${RE_BOTAN_TARGET})
 elseif(USE_OPENSSL)
   list(APPEND RE_LIBS OpenSSL::SSL OpenSSL::Crypto)
 endif()

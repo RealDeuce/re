@@ -5,6 +5,7 @@
  */
 #include <stdlib.h>
 #ifdef USE_BOTAN3
+#include <botan/build.h>
 #include <botan/ffi.h>
 #elif defined(USE_OPENSSL)
 #include <openssl/rand.h>

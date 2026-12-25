@@ -2,6 +2,7 @@
  * @file botan/hash.h Shared Botan digest helper
  */
 #include <stdlib.h>
+#include <botan/build.h>
 #include <botan/ffi.h>
 
 
