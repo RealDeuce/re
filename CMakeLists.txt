@@ -312,6 +312,7 @@ set(SRCS
   src/net/net.c
   src/net/netstr.c
   src/net/rt.c
+  ${RE_ROUTE_SOURCE}
   src/net/sock.c
   src/net/sockopt.c
 
@@ -593,27 +594,13 @@ if(HAVE_RESOLV)
   )
 endif()
 
-if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+if(CMAKE_SYSTEM_NAME MATCHES "^(Darwin|iOS)$")
   list(APPEND SRCS
     src/dns/darwin/srv.c
-    src/net/bsd/brt.c
-  )
-elseif(${CMAKE_SYSTEM_NAME} MATCHES "iOS")
-  list(APPEND SRCS
-    src/dns/darwin/srv.c
-  )
-elseif(CMAKE_SYSTEM_NAME MATCHES "^(FreeBSD|NetBSD|OpenBSD)$")
-  list(APPEND SRCS
-    src/net/bsd/brt.c
   )
 elseif(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
   list(APPEND SRCS
-    src/net/linux/rt.c
     src/net/linux/addrs.c
-  )
-elseif(${CMAKE_SYSTEM_NAME} MATCHES "Android")
-  list(APPEND SRCS
-    src/net/linux/rt.c
   )
 endif()
 
