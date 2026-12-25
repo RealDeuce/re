@@ -624,7 +624,7 @@ if(USE_BOTAN3)
   target_compile_features(re-objs PRIVATE cxx_std_20)
   target_link_libraries(re-objs PRIVATE botan::botan)
 elseif(USE_OPENSSL)
-  target_include_directories(re-objs PRIVATE ${OPENSSL_INCLUDE_DIR})
+  target_link_libraries(re-objs PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 endif()
 
 target_include_directories(re-objs PRIVATE include ${ZLIB_INCLUDE_DIRS})
